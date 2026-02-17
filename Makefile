@@ -1,0 +1,18 @@
+BINARY = snago
+YEAR_MONTH = $(shell date +%Y.%m)
+LAST_TAG = $(shell git tag -l "$(YEAR_MONTH).*" --sort=-v:refname | head -1)
+NEXT_PATCH = $(if $(LAST_TAG),$(shell echo $$(( $(subst .,,$(suffix $(LAST_TAG))) + 1 ))),0)
+NEXT_VERSION = $(YEAR_MONTH).$(NEXT_PATCH)
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo $(YEAR_MONTH).0-dev)
+
+.PHONY: build clean tag
+
+build:
+	go build -ldflags "-X main.version=$(VERSION)" -o $(BINARY)
+
+tag:
+	git tag $(NEXT_VERSION)
+	@echo "Tagged $(NEXT_VERSION)"
+
+clean:
+	rm -f $(BINARY)
