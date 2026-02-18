@@ -88,12 +88,12 @@ func runServe(addr string, dir string, verbose bool) error {
 }
 
 func logCapture(req dump.Request, filename string) {
-	log.Info("request captured",
-		"method", methodStyle.Render(req.Method),
-		"path", urlStyle.Render(req.URL),
-		"headers", len(req.Headers),
-		"body", valueStyle.Render(strconv.Itoa(len(req.Body))+"b"),
-		"file", fileStyle.Render(filename),
+	log.Print(
+		methodStyle.Render(req.Method) + " " +
+			urlStyle.Render(req.URL) + " " +
+			headerKeyStyle.Render(strconv.Itoa(len(req.Headers))+" headers") + " " +
+			bodyStyle.Render(strconv.Itoa(len(req.Body))+"b") + " → " +
+			fileStyle.Render(filename),
 	)
 }
 

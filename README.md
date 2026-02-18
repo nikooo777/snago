@@ -7,15 +7,18 @@
 
 # snago — HTTP request capture & replay tool
 
-Capture, inspect, and replay HTTP requests. Point your webhooks or API calls at snago, and it saves every incoming request to disk. Replay them later against any target — original or different — with headers, body, and query strings fully preserved.
+Capture, inspect, and replay any HTTP request. Point any traffic at snago — webhooks, API calls, form submissions, health checks — and it saves every request to disk. Replay them later against any target with headers, body, and query strings fully preserved.
 
 Single binary, zero runtime dependencies.
 
+<img src="example.png" alt="snago example output">
+
 ## Use cases
 
-- **Webhook development** — Capture GitHub/Stripe/Slack webhooks locally, inspect payloads, and replay them while iterating on your handler.
-- **API debugging** — Record requests from a client, inspect what was actually sent, and replay to reproduce issues.
+- **API development** — Capture requests from any client, inspect what was actually sent, and replay to reproduce issues or test changes.
+- **Webhook debugging** — Point GitHub/Stripe/Slack webhooks at snago, inspect payloads, and replay them while iterating on your handler.
 - **Request archiving** — Persist incoming traffic for later analysis without modifying your application.
+- **Integration testing** — Record real requests from third-party services and replay them against your local environment.
 
 ## Install
 
@@ -34,12 +37,12 @@ make build
 ## Quick start
 
 ```bash
-# 1. Start capturing on port 8080
+# 1. Start capturing
 snago serve
 
-# 2. Send a request (from another terminal)
+# 2. Send any request (from another terminal)
 curl -X POST -H "Content-Type: application/json" \
-  -d '{"event":"push"}' http://localhost:7624/webhooks/github
+  -d '{"action":"test"}' http://localhost:7624/any/path
 
 # 3. Inspect the captured request
 snago inspect captures/<file>.gob
@@ -69,29 +72,43 @@ Example output:
 ```
 $ snago serve
 INFO snago listening addr=:7624 dir=./captures
-INFO request captured method=POST path=/webhooks/github headers=5 body=66b file=1771366415797329694_38aab851.gob
-INFO request captured method=GET path=/api/health headers=2 body=0b file=1771366415801479108_bd746ac6.gob
+POST /api/orders 5 headers 66b → 1771366415797329694_38aab851.gob
+GET /health 2 headers 0b → 1771366415801479108_bd746ac6.gob
 ```
 
 The server shuts down gracefully on `Ctrl+C`. If running behind a reverse proxy, it reads `X-Forwarded-Proto` to detect the original scheme (http/https).
 
 ### `snago inspect`
 
-Pretty-print a captured request — method, URL, timestamp, headers, and body.
+Pretty-print a captured request — method, URL, timestamp, headers, and body. Binary bodies are shown as `[binary data, N bytes]` instead of raw bytes.
 
 ```bash
-snago inspect <file.gob>
+snago inspect [--body [file]] <file.gob>
 ```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--body` | *(off)* | Extract request body to a file. Omit filename for auto-detection (MIME-based extension) |
 
 ```
 $ snago inspect captures/1771366415797329694_38aab851.gob
-POST https://example.com/webhooks/github
+POST https://example.com/api/orders
 Captured: 2026-02-17 23:15:56
 
 Content-Type: application/json
-X-GitHub-Event: push
+Authorization: Bearer tok_xxx
 
-{"ref":"refs/heads/main","commits":[{"message":"initial commit"}]}
+{"item":"widget","qty":3}
+```
+
+Extract the body with automatic filename and extension detection:
+
+```bash
+# Auto-detect: generates 1771366415797329694_38aab851_body.json
+snago inspect --body captures/1771366415797329694_38aab851.gob
+
+# Explicit path
+snago inspect --body=payload.json captures/1771366415797329694_38aab851.gob
 ```
 
 ### `snago replay`
@@ -99,12 +116,13 @@ X-GitHub-Event: push
 Re-send a captured request. By default, replays to the original host. Use `--target` to redirect it.
 
 ```bash
-snago replay [--target URL] <file.gob>
+snago replay [--target URL] [--verbose] <file.gob>
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--target` | *(original host)* | Override destination URL (`scheme://host`) |
+| `--verbose` | `false` | Print full response details (headers + body) |
 
 ```bash
 # Replay to original destination
@@ -134,21 +152,7 @@ All flags can be set via environment variables (flags take precedence when both 
 | `SNAGO_SERVE_DIR` | `--dir` | `./captures` |
 | `SNAGO_SERVE_VERBOSE` | `--verbose` | `false` |
 | `SNAGO_REPLAY_TARGET` | `--target` | *(empty)* |
-
-## Shell completion
-
-Snago supports shell completion via Cobra:
-
-```bash
-# Bash
-snago completion bash > /etc/bash_completion.d/snago
-
-# Zsh
-snago completion zsh > "${fpath[1]}/_snago"
-
-# Fish
-snago completion fish > ~/.config/fish/completions/snago.fish
-```
+| `SNAGO_REPLAY_VERBOSE` | `--verbose` | `false` |
 
 ## License
 

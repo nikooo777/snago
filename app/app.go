@@ -11,10 +11,11 @@ import (
 )
 
 const (
-	serveAddrKey    = "serve.addr"
-	serveDirKey     = "serve.dir"
-	serveVerboseKey = "serve.verbose"
-	replayTargetKey = "replay.target"
+	serveAddrKey     = "serve.addr"
+	serveDirKey      = "serve.dir"
+	serveVerboseKey  = "serve.verbose"
+	replayTargetKey  = "replay.target"
+	replayVerboseKey = "replay.verbose"
 )
 
 var errMissingCommand = errors.New("missing command")
@@ -45,6 +46,7 @@ func configureViper() {
 	viper.SetDefault(serveDirKey, "./captures")
 	viper.SetDefault(serveVerboseKey, false)
 	viper.SetDefault(replayTargetKey, "")
+	viper.SetDefault(replayVerboseKey, false)
 }
 
 type rootCommand struct {
@@ -118,12 +120,14 @@ func (c *serveCommand) run(cmd *cobra.Command, args []string) error {
 }
 
 type replayCommand struct {
-	target string
+	target  string
+	verbose bool
 }
 
 func newReplayCommand() *cobra.Command {
 	handler := &replayCommand{
-		target: viper.GetString(replayTargetKey),
+		target:  viper.GetString(replayTargetKey),
+		verbose: viper.GetBool(replayVerboseKey),
 	}
 
 	cmd := &cobra.Command{
@@ -133,15 +137,18 @@ func newReplayCommand() *cobra.Command {
 		RunE:  handler.run,
 	}
 	cmd.Flags().StringVar(&handler.target, "target", handler.target, "override destination URL (scheme://host)")
+	cmd.Flags().BoolVar(&handler.verbose, "verbose", handler.verbose, "print full response details (headers + body)")
 
 	return cmd
 }
 
 func (c *replayCommand) run(cmd *cobra.Command, args []string) error {
-	return runReplay(args[0], c.target)
+	return runReplay(args[0], c.target, c.verbose)
 }
 
-type inspectCommand struct{}
+type inspectCommand struct {
+	body string
+}
 
 func newInspectCommand() *cobra.Command {
 	handler := &inspectCommand{}
@@ -152,12 +159,14 @@ func newInspectCommand() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE:  handler.run,
 	}
+	cmd.Flags().StringVar(&handler.body, "body", "", "save request body to file (omit filename for auto-detection)")
+	cmd.Flags().Lookup("body").NoOptDefVal = "auto"
 
 	return cmd
 }
 
 func (c *inspectCommand) run(cmd *cobra.Command, args []string) error {
-	return runInspect(args[0])
+	return runInspect(args[0], c.body)
 }
 
 type versionCommand struct {

@@ -6,8 +6,10 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/nikooo777/snago/dump"
 
@@ -22,7 +24,7 @@ var hopByHopHeaders = []string{
 	"Connection",
 }
 
-func runReplay(path string, target string) error {
+func runReplay(path string, target string, verbose bool) error {
 	dumped, err := dump.Load(path)
 	if err != nil {
 		return fmt.Errorf("loading dump %s: %w", path, err)
@@ -75,7 +77,40 @@ func runReplay(path string, target string) error {
 		"body_bytes", len(body),
 	)
 
+	if verbose {
+		printResponse(resp, body)
+	}
+
 	return nil
+}
+
+func printResponse(resp *http.Response, body []byte) {
+	log.Print("")
+	log.Print(methodStyle.Render(fmt.Sprintf("%d %s", resp.StatusCode, resp.Status[4:])))
+	log.Print("")
+
+	keys := make([]string, 0, len(resp.Header))
+	for k := range resp.Header {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	for _, k := range keys {
+		for _, v := range resp.Header[k] {
+			log.Print(headerKeyStyle.Render(k+":") + " " + v)
+		}
+	}
+
+	if len(body) > 0 {
+		log.Print("")
+		if utf8.Valid(body) {
+			log.Print(bodyStyle.Render(string(body)))
+		} else {
+			log.Print(bodyStyle.Render(fmt.Sprintf("[binary data, %d bytes]", len(body))))
+		}
+	}
+
+	log.Print("")
 }
 
 func buildReplayURL(dumped dump.Request, target string) (string, error) {

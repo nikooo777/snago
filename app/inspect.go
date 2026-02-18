@@ -2,22 +2,58 @@ package app
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/nikooo777/snago/dump"
 
 	"github.com/charmbracelet/log"
+	"github.com/gabriel-vasile/mimetype"
 )
 
-func runInspect(path string) error {
+func runInspect(path string, bodyPath string) error {
 	dumped, err := dump.Load(path)
 	if err != nil {
 		return fmt.Errorf("loading dump %s: %w", path, err)
 	}
 
 	printRequest(dumped)
+
+	if bodyPath != "" {
+		if len(dumped.Body) == 0 {
+			log.Warn("request has no body, nothing to save")
+			return nil
+		}
+		if bodyPath == "auto" {
+			bodyPath = inferBodyFilename(path, dumped)
+		}
+		err = os.WriteFile(bodyPath, dumped.Body, 0o644)
+		if err != nil {
+			return fmt.Errorf("writing body to %s: %w", bodyPath, err)
+		}
+		log.Info("body saved", "path", bodyPath, "bytes", len(dumped.Body))
+	}
+
 	return nil
+}
+
+func inferBodyFilename(gobPath string, req dump.Request) string {
+	dir := filepath.Dir(gobPath)
+	base := strings.TrimSuffix(filepath.Base(gobPath), ".gob")
+	ext := guessExtension(req)
+	return filepath.Join(dir, base+"_body"+ext)
+}
+
+func guessExtension(req dump.Request) string {
+	ext := mimetype.Detect(req.Body).Extension()
+	if ext == "" {
+		return ".bin"
+	}
+	return ext
 }
 
 func printRequest(req dump.Request) {
@@ -45,7 +81,11 @@ func printRequest(req dump.Request) {
 
 	if len(req.Body) > 0 {
 		log.Print("")
-		log.Print(bodyStyle.Render(string(req.Body)))
+		if utf8.Valid(req.Body) {
+			log.Print(bodyStyle.Render(string(req.Body)))
+		} else {
+			log.Print(bodyStyle.Render(fmt.Sprintf("[binary data, %d bytes]", len(req.Body))))
+		}
 	}
 
 	log.Print("")
