@@ -1,5 +1,10 @@
 <img src="logo.png" alt="snago logo" width="128">
 
+[![CI](https://github.com/nikooo777/snago/actions/workflows/ci.yml/badge.svg)](https://github.com/nikooo777/snago/actions/workflows/ci.yml)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/nikooo777/snago)](https://github.com/nikooo777/snago)
+[![Latest Version](https://img.shields.io/github/v/tag/nikooo777/snago?label=version)](https://github.com/nikooo777/snago/releases)
+[![License](https://img.shields.io/github/license/nikooo777/snago)](https://github.com/nikooo777/snago/blob/master/LICENSE)
+
 # snago — HTTP request capture & replay tool
 
 Capture, inspect, and replay HTTP requests. Point your webhooks or API calls at snago, and it saves every incoming request to disk. Replay them later against any target — original or different — with headers, body, and query strings fully preserved.

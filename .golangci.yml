@@ -45,6 +45,3 @@ formatters:
         - default
     gofmt:
       simplify: true
-
-issues:
-  exclude-rules: []
