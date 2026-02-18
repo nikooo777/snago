@@ -1,9 +1,8 @@
-package main
+package app
 
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,6 +10,8 @@ import (
 	"os/signal"
 	"strconv"
 	"time"
+
+	"github.com/nikooo777/snago/dump"
 
 	"github.com/charmbracelet/log"
 )
@@ -33,7 +34,7 @@ func (h *dumpHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		scheme = "http"
 	}
 
-	req := DumpedRequest{
+	req := dump.Request{
 		Method:    r.Method,
 		URL:       r.URL.RequestURI(),
 		Host:      r.Host,
@@ -43,7 +44,7 @@ func (h *dumpHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Timestamp: time.Now(),
 	}
 
-	filename, err := saveDump(h.dir, req)
+	filename, err := dump.Save(h.dir, req)
 	if err != nil {
 		log.Error("saving dump", "error", err)
 		http.Error(w, "failed to save request", http.StatusInternalServerError)
@@ -57,42 +58,36 @@ func (h *dumpHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
-	fmt.Fprintln(w, "ok")
+	_, _ = fmt.Fprintln(w, "ok")
 }
 
-func runServe(args []string) {
-	fs := flag.NewFlagSet("serve", flag.ExitOnError)
-	addr := fs.String("addr", ":8080", "listen address")
-	dir := fs.String("dir", "./dumps", "output directory for captured requests")
-	verbose := fs.Bool("verbose", false, "print full request details for each capture")
-	fs.Parse(args)
-
-	err := os.MkdirAll(*dir, 0o755)
+func runServe(addr string, dir string, verbose bool) error {
+	err := os.MkdirAll(dir, 0o755)
 	if err != nil {
-		log.Error("creating output directory", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("creating output directory: %w", err)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
 	server := &http.Server{
-		Addr:    *addr,
-		Handler: &dumpHandler{dir: *dir, verbose: *verbose},
+		Addr:    addr,
+		Handler: &dumpHandler{dir: dir, verbose: verbose},
 	}
 
 	go shutdownOnCancel(ctx, server)
 
-	log.Info("snago listening", "addr", *addr, "dir", *dir)
+	log.Info("snago listening", "addr", addr, "dir", dir)
 
 	err = server.ListenAndServe()
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Error("server error", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("server error: %w", err)
 	}
+
+	return nil
 }
 
-func logCapture(req DumpedRequest, filename string) {
+func logCapture(req dump.Request, filename string) {
 	log.Info("request captured",
 		"method", methodStyle.Render(req.Method),
 		"path", urlStyle.Render(req.URL),

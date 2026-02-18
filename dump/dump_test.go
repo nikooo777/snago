@@ -1,4 +1,4 @@
-package main
+package dump
 
 import (
 	"net/http"
@@ -11,7 +11,7 @@ import (
 func TestSaveLoadRoundtrip(t *testing.T) {
 	dir := t.TempDir()
 
-	original := DumpedRequest{
+	original := Request{
 		Method: "POST",
 		URL:    "/api/test?foo=bar",
 		Host:   "example.com",
@@ -24,7 +24,7 @@ func TestSaveLoadRoundtrip(t *testing.T) {
 		Timestamp: time.Date(2026, 1, 15, 10, 30, 0, 0, time.UTC),
 	}
 
-	filename, err := saveDump(dir, original)
+	filename, err := Save(dir, original)
 	if err != nil {
 		t.Fatalf("saveDump: %v", err)
 	}
@@ -33,7 +33,7 @@ func TestSaveLoadRoundtrip(t *testing.T) {
 		t.Errorf("expected .gob extension, got %s", filename)
 	}
 
-	loaded, err := loadDump(filepath.Join(dir, filename))
+	loaded, err := Load(filepath.Join(dir, filename))
 	if err != nil {
 		t.Fatalf("loadDump: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestSaveLoadRoundtrip(t *testing.T) {
 func TestSaveLoadEmptyBody(t *testing.T) {
 	dir := t.TempDir()
 
-	original := DumpedRequest{
+	original := Request{
 		Method:    "GET",
 		URL:       "/health",
 		Host:      "localhost:8080",
@@ -77,12 +77,12 @@ func TestSaveLoadEmptyBody(t *testing.T) {
 		Timestamp: time.Now(),
 	}
 
-	filename, err := saveDump(dir, original)
+	filename, err := Save(dir, original)
 	if err != nil {
 		t.Fatalf("saveDump: %v", err)
 	}
 
-	loaded, err := loadDump(filepath.Join(dir, filename))
+	loaded, err := Load(filepath.Join(dir, filename))
 	if err != nil {
 		t.Fatalf("loadDump: %v", err)
 	}
@@ -95,7 +95,7 @@ func TestSaveLoadEmptyBody(t *testing.T) {
 func TestSaveUniqueness(t *testing.T) {
 	dir := t.TempDir()
 
-	req := DumpedRequest{
+	req := Request{
 		Method:    "GET",
 		URL:       "/test",
 		Host:      "localhost",
@@ -104,13 +104,13 @@ func TestSaveUniqueness(t *testing.T) {
 		Timestamp: time.Now(),
 	}
 
-	f1, err := saveDump(dir, req)
+	f1, err := Save(dir, req)
 	if err != nil {
 		t.Fatalf("first save: %v", err)
 	}
 
 	req.Body = []byte("different")
-	f2, err := saveDump(dir, req)
+	f2, err := Save(dir, req)
 	if err != nil {
 		t.Fatalf("second save: %v", err)
 	}
@@ -121,7 +121,7 @@ func TestSaveUniqueness(t *testing.T) {
 }
 
 func TestLoadDumpNotFound(t *testing.T) {
-	_, err := loadDump(filepath.Join(t.TempDir(), "missing.gob"))
+	_, err := Load(filepath.Join(t.TempDir(), "missing.gob"))
 	if err == nil {
 		t.Error("expected error for nonexistent file")
 	}
@@ -135,7 +135,7 @@ func TestLoadDumpCorrupt(t *testing.T) {
 		t.Fatalf("writing corrupt file: %v", err)
 	}
 
-	_, err = loadDump(path)
+	_, err = Load(path)
 	if err == nil {
 		t.Error("expected error for corrupt file")
 	}

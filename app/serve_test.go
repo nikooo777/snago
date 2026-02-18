@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"net/http"
@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nikooo777/snago/dump"
 )
 
 func TestDumpHandler(t *testing.T) {
@@ -33,7 +35,7 @@ func TestDumpHandler(t *testing.T) {
 		t.Fatalf("expected 1 dump file, got %d", len(entries))
 	}
 
-	loaded, err := loadDump(filepath.Join(dir, entries[0].Name()))
+	loaded, err := dump.Load(filepath.Join(dir, entries[0].Name()))
 	if err != nil {
 		t.Fatalf("loadDump: %v", err)
 	}
@@ -73,7 +75,7 @@ func TestDumpHandlerSchemeFromProxy(t *testing.T) {
 		t.Fatalf("expected 1 dump file, got %d", len(entries))
 	}
 
-	loaded, err := loadDump(filepath.Join(dir, entries[0].Name()))
+	loaded, err := dump.Load(filepath.Join(dir, entries[0].Name()))
 	if err != nil {
 		t.Fatalf("loadDump: %v", err)
 	}
@@ -99,7 +101,7 @@ func TestDumpHandlerDefaultScheme(t *testing.T) {
 		t.Fatalf("expected 1 dump file, got %d", len(entries))
 	}
 
-	loaded, err := loadDump(filepath.Join(dir, entries[0].Name()))
+	loaded, err := dump.Load(filepath.Join(dir, entries[0].Name()))
 	if err != nil {
 		t.Fatalf("loadDump: %v", err)
 	}
@@ -129,7 +131,7 @@ func TestDumpHandlerEmptyBody(t *testing.T) {
 		t.Fatalf("expected 1 dump file, got %d", len(entries))
 	}
 
-	loaded, err := loadDump(filepath.Join(dir, entries[0].Name()))
+	loaded, err := dump.Load(filepath.Join(dir, entries[0].Name()))
 	if err != nil {
 		t.Fatalf("loadDump: %v", err)
 	}

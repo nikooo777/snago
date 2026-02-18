@@ -1,4 +1,4 @@
-package main
+package app
 
 import "github.com/charmbracelet/lipgloss"
 
@@ -9,6 +9,5 @@ var (
 	headerKeyStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("14"))
 	bodyStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("11"))
 	fileStyle      = lipgloss.NewStyle().Faint(true)
-	labelStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
 	valueStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("13"))
 )

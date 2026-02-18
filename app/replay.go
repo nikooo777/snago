@@ -1,15 +1,15 @@
-package main
+package app
 
 import (
 	"bytes"
-	"flag"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
+
+	"github.com/nikooo777/snago/dump"
 
 	"github.com/charmbracelet/log"
 )
@@ -22,29 +22,20 @@ var hopByHopHeaders = []string{
 	"Connection",
 }
 
-func runReplay(args []string) {
-	fs := flag.NewFlagSet("replay", flag.ExitOnError)
-	target := fs.String("target", "", "override destination URL (scheme://host)")
-	fs.Parse(args)
-
-	if fs.NArg() < 1 {
-		fmt.Fprintln(os.Stderr, "usage: snago replay [flags] <file.gob>")
-		os.Exit(1)
-	}
-
-	path := fs.Arg(0)
-	dumped, err := loadDump(path)
+func runReplay(path string, target string) error {
+	dumped, err := dump.Load(path)
 	if err != nil {
-		log.Error("loading dump", "error", err, "file", path)
-		os.Exit(1)
+		return fmt.Errorf("loading dump %s: %w", path, err)
 	}
 
-	destURL := buildReplayURL(dumped, *target)
+	destURL, err := buildReplayURL(dumped, target)
+	if err != nil {
+		return err
+	}
 
 	req, err := http.NewRequest(dumped.Method, destURL, bytes.NewReader(dumped.Body))
 	if err != nil {
-		log.Error("creating request", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("creating request: %w", err)
 	}
 
 	for key, values := range dumped.Headers {
@@ -53,7 +44,7 @@ func runReplay(args []string) {
 		}
 	}
 
-	if *target == "" {
+	if target == "" {
 		req.Host = dumped.Host
 	}
 
@@ -70,20 +61,24 @@ func runReplay(args []string) {
 	client := &http.Client{Timeout: replayTimeout}
 	resp, err := client.Do(req)
 	if err != nil {
-		log.Error("sending request", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("sending request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
-	body, _ := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return fmt.Errorf("reading response body: %w", err)
+	}
 
 	log.Info("response received",
 		"status", resp.StatusCode,
 		"body_bytes", len(body),
 	)
+
+	return nil
 }
 
-func buildReplayURL(dumped DumpedRequest, target string) string {
+func buildReplayURL(dumped dump.Request, target string) (string, error) {
 	if target != "" {
 		if !strings.Contains(target, "://") {
 			target = "http://" + target
@@ -91,19 +86,17 @@ func buildReplayURL(dumped DumpedRequest, target string) string {
 
 		parsed, err := url.Parse(target)
 		if err != nil {
-			log.Error("parsing target URL", "error", err)
-			os.Exit(1)
+			return "", fmt.Errorf("parsing target URL: %w", err)
 		}
 
 		reqURI, err := url.ParseRequestURI(dumped.URL)
 		if err != nil {
-			log.Error("parsing captured URL", "error", err)
-			os.Exit(1)
+			return "", fmt.Errorf("parsing captured URL: %w", err)
 		}
 
 		parsed.Path = reqURI.Path
 		parsed.RawQuery = reqURI.RawQuery
-		return parsed.String()
+		return parsed.String(), nil
 	}
 
 	scheme := dumped.Scheme
@@ -111,5 +104,5 @@ func buildReplayURL(dumped DumpedRequest, target string) string {
 		scheme = "http"
 	}
 
-	return fmt.Sprintf("%s://%s%s", scheme, dumped.Host, dumped.URL)
+	return fmt.Sprintf("%s://%s%s", scheme, dumped.Host, dumped.URL), nil
 }

@@ -1,35 +1,26 @@
-package main
+package app
 
 import (
-	"flag"
 	"fmt"
-	"os"
 	"sort"
 	"time"
+
+	"github.com/nikooo777/snago/dump"
 
 	"github.com/charmbracelet/log"
 )
 
-func runInspect(args []string) {
-	fs := flag.NewFlagSet("inspect", flag.ExitOnError)
-	fs.Parse(args)
-
-	if fs.NArg() < 1 {
-		fmt.Fprintln(os.Stderr, "usage: snago inspect <file.gob>")
-		os.Exit(1)
-	}
-
-	path := fs.Arg(0)
-	dumped, err := loadDump(path)
+func runInspect(path string) error {
+	dumped, err := dump.Load(path)
 	if err != nil {
-		log.Error("loading dump", "error", err, "file", path)
-		os.Exit(1)
+		return fmt.Errorf("loading dump %s: %w", path, err)
 	}
 
 	printRequest(dumped)
+	return nil
 }
 
-func printRequest(req DumpedRequest) {
+func printRequest(req dump.Request) {
 	scheme := req.Scheme
 	if scheme == "" {
 		scheme = "http"

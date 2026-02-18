@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"bytes"
@@ -8,17 +8,19 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/nikooo777/snago/dump"
 )
 
 func TestBuildReplayURL_NoTarget(t *testing.T) {
 	tests := []struct {
 		name   string
-		dumped DumpedRequest
+		dumped dump.Request
 		want   string
 	}{
 		{
 			name: "with scheme",
-			dumped: DumpedRequest{
+			dumped: dump.Request{
 				Scheme: "https",
 				Host:   "example.com",
 				URL:    "/api/test",
@@ -27,7 +29,7 @@ func TestBuildReplayURL_NoTarget(t *testing.T) {
 		},
 		{
 			name: "empty scheme defaults to http",
-			dumped: DumpedRequest{
+			dumped: dump.Request{
 				Scheme: "",
 				Host:   "localhost:8080",
 				URL:    "/path",
@@ -36,7 +38,7 @@ func TestBuildReplayURL_NoTarget(t *testing.T) {
 		},
 		{
 			name: "with query string",
-			dumped: DumpedRequest{
+			dumped: dump.Request{
 				Scheme: "http",
 				Host:   "example.com",
 				URL:    "/search?q=hello&page=2",
@@ -47,7 +49,10 @@ func TestBuildReplayURL_NoTarget(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := buildReplayURL(tt.dumped, "")
+			got, err := buildReplayURL(tt.dumped, "")
+			if err != nil {
+				t.Fatalf("buildReplayURL: %v", err)
+			}
 			if got != tt.want {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
@@ -58,13 +63,13 @@ func TestBuildReplayURL_NoTarget(t *testing.T) {
 func TestBuildReplayURL_WithTarget(t *testing.T) {
 	tests := []struct {
 		name   string
-		dumped DumpedRequest
+		dumped dump.Request
 		target string
 		want   string
 	}{
 		{
 			name: "target with scheme",
-			dumped: DumpedRequest{
+			dumped: dump.Request{
 				URL: "/api/test",
 			},
 			target: "http://localhost:9090",
@@ -72,7 +77,7 @@ func TestBuildReplayURL_WithTarget(t *testing.T) {
 		},
 		{
 			name: "target without scheme",
-			dumped: DumpedRequest{
+			dumped: dump.Request{
 				URL: "/api/test",
 			},
 			target: "localhost:9090",
@@ -80,7 +85,7 @@ func TestBuildReplayURL_WithTarget(t *testing.T) {
 		},
 		{
 			name: "query string preserved with target",
-			dumped: DumpedRequest{
+			dumped: dump.Request{
 				URL: "/search?q=hello&page=2",
 			},
 			target: "http://newhost:3000",
@@ -88,7 +93,7 @@ func TestBuildReplayURL_WithTarget(t *testing.T) {
 		},
 		{
 			name: "target with trailing slash",
-			dumped: DumpedRequest{
+			dumped: dump.Request{
 				URL: "/api/test",
 			},
 			target: "http://localhost:9090/",
@@ -96,7 +101,7 @@ func TestBuildReplayURL_WithTarget(t *testing.T) {
 		},
 		{
 			name: "root path with query",
-			dumped: DumpedRequest{
+			dumped: dump.Request{
 				URL: "/?token=abc",
 			},
 			target: "https://other.com",
@@ -106,7 +111,10 @@ func TestBuildReplayURL_WithTarget(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := buildReplayURL(tt.dumped, tt.target)
+			got, err := buildReplayURL(tt.dumped, tt.target)
+			if err != nil {
+				t.Fatalf("buildReplayURL: %v", err)
+			}
 			if got != tt.want {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
@@ -120,7 +128,7 @@ func TestReplayHostNoTarget(t *testing.T) {
 	defer server.Close()
 
 	dir := t.TempDir()
-	dumped := DumpedRequest{
+	dumped := dump.Request{
 		Method:    "GET",
 		URL:       "/test",
 		Host:      "original.example.com",
@@ -129,12 +137,12 @@ func TestReplayHostNoTarget(t *testing.T) {
 		Timestamp: time.Now(),
 	}
 
-	filename, err := saveDump(dir, dumped)
+	filename, err := dump.Save(dir, dumped)
 	if err != nil {
 		t.Fatalf("saveDump: %v", err)
 	}
 
-	dumped, err = loadDump(filepath.Join(dir, filename))
+	dumped, err = dump.Load(filepath.Join(dir, filename))
 	if err != nil {
 		t.Fatalf("loadDump: %v", err)
 	}
@@ -162,7 +170,7 @@ func TestReplayHostWithTarget(t *testing.T) {
 	defer server.Close()
 
 	dir := t.TempDir()
-	dumped := DumpedRequest{
+	dumped := dump.Request{
 		Method:    "POST",
 		URL:       "/webhook",
 		Host:      "original.example.com",
@@ -172,7 +180,7 @@ func TestReplayHostWithTarget(t *testing.T) {
 		Timestamp: time.Now(),
 	}
 
-	filename, err := saveDump(dir, dumped)
+	filename, err := dump.Save(dir, dumped)
 	if err != nil {
 		t.Fatalf("saveDump: %v", err)
 	}
@@ -191,7 +199,7 @@ func TestReplayPreservesMethodAndBody(t *testing.T) {
 	defer server.Close()
 
 	dir := t.TempDir()
-	dumped := DumpedRequest{
+	dumped := dump.Request{
 		Method:    "PUT",
 		URL:       "/items/42",
 		Host:      "localhost",
@@ -201,7 +209,7 @@ func TestReplayPreservesMethodAndBody(t *testing.T) {
 		Timestamp: time.Now(),
 	}
 
-	filename, err := saveDump(dir, dumped)
+	filename, err := dump.Save(dir, dumped)
 	if err != nil {
 		t.Fatalf("saveDump: %v", err)
 	}
@@ -222,7 +230,7 @@ func TestReplayStripsHopByHopHeaders(t *testing.T) {
 	defer server.Close()
 
 	dir := t.TempDir()
-	dumped := DumpedRequest{
+	dumped := dump.Request{
 		Method: "GET",
 		URL:    "/test",
 		Host:   "localhost",
@@ -236,7 +244,7 @@ func TestReplayStripsHopByHopHeaders(t *testing.T) {
 		Timestamp: time.Now(),
 	}
 
-	filename, err := saveDump(dir, dumped)
+	filename, err := dump.Save(dir, dumped)
 	if err != nil {
 		t.Fatalf("saveDump: %v", err)
 	}
@@ -286,12 +294,15 @@ func captureHeaders(dst *http.Header) func(http.ResponseWriter, *http.Request) {
 func runReplayWith(t *testing.T, gobPath string, target string) {
 	t.Helper()
 
-	dumped, err := loadDump(gobPath)
+	dumped, err := dump.Load(gobPath)
 	if err != nil {
 		t.Fatalf("loadDump: %v", err)
 	}
 
-	destURL := buildReplayURL(dumped, target)
+	destURL, err := buildReplayURL(dumped, target)
+	if err != nil {
+		t.Fatalf("buildReplayURL: %v", err)
+	}
 
 	req, err := http.NewRequest(dumped.Method, destURL, bytes.NewReader(dumped.Body))
 	if err != nil {

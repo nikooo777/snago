@@ -1,4 +1,4 @@
-package main
+package dump
 
 import (
 	"bytes"
@@ -11,17 +11,17 @@ import (
 	"time"
 )
 
-type DumpedRequest struct {
+type Request struct {
+	Timestamp time.Time
+	Headers   http.Header
 	Method    string
 	URL       string
 	Host      string
 	Scheme    string
-	Headers   http.Header
 	Body      []byte
-	Timestamp time.Time
 }
 
-func saveDump(dir string, req DumpedRequest) (string, error) {
+func Save(dir string, req Request) (string, error) {
 	var buf bytes.Buffer
 
 	err := gob.NewEncoder(&buf).Encode(req)
@@ -41,17 +41,17 @@ func saveDump(dir string, req DumpedRequest) (string, error) {
 	return filename, nil
 }
 
-func loadDump(path string) (DumpedRequest, error) {
+func Load(path string) (Request, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return DumpedRequest{}, fmt.Errorf("opening file: %w", err)
+		return Request{}, fmt.Errorf("opening file: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
-	var req DumpedRequest
+	var req Request
 	err = gob.NewDecoder(f).Decode(&req)
 	if err != nil {
-		return DumpedRequest{}, fmt.Errorf("decoding request: %w", err)
+		return Request{}, fmt.Errorf("decoding request: %w", err)
 	}
 
 	return req, nil
