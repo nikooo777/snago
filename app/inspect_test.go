@@ -27,7 +27,7 @@ func TestBodyExtractionAutoFilename(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = runInspect(filepath.Join(dir, filename), "auto")
+	err = runInspect(filepath.Join(dir, filename), "auto", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestBodyExtractionExplicitPath(t *testing.T) {
 	}
 
 	outPath := filepath.Join(dir, "output.txt")
-	err = runInspect(filepath.Join(dir, filename), outPath)
+	err = runInspect(filepath.Join(dir, filename), outPath, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestBodyExtractionBinaryDetection(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = runInspect(filepath.Join(dir, filename), "auto")
+	err = runInspect(filepath.Join(dir, filename), "auto", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestBodyExtractionUnknownType(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = runInspect(filepath.Join(dir, filename), "auto")
+	err = runInspect(filepath.Join(dir, filename), "auto", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +158,7 @@ func TestBodyExtractionEmptyBody(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = runInspect(filepath.Join(dir, filename), "auto")
+	err = runInspect(filepath.Join(dir, filename), "auto", false)
 	if err != nil {
 		t.Fatal(err)
 	}

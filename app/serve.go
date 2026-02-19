@@ -19,6 +19,7 @@ import (
 type dumpHandler struct {
 	dir     string
 	verbose bool
+	noBody  bool
 }
 
 func (h *dumpHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -54,14 +55,14 @@ func (h *dumpHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	logCapture(req, filename)
 
 	if h.verbose {
-		printRequest(req)
+		printRequest(req, h.noBody)
 	}
 
 	w.WriteHeader(http.StatusOK)
 	_, _ = fmt.Fprintln(w, "ok")
 }
 
-func runServe(addr string, dir string, verbose bool) error {
+func runServe(addr string, dir string, verbose bool, noBody bool) error {
 	err := os.MkdirAll(dir, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating output directory: %w", err)
@@ -72,7 +73,7 @@ func runServe(addr string, dir string, verbose bool) error {
 
 	server := &http.Server{
 		Addr:    addr,
-		Handler: &dumpHandler{dir: dir, verbose: verbose},
+		Handler: &dumpHandler{dir: dir, verbose: verbose, noBody: noBody},
 	}
 
 	go shutdownOnCancel(ctx, server)

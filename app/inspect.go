@@ -15,13 +15,13 @@ import (
 	"github.com/gabriel-vasile/mimetype"
 )
 
-func runInspect(path string, bodyPath string) error {
+func runInspect(path string, bodyPath string, hideBody bool) error {
 	dumped, err := dump.Load(path)
 	if err != nil {
 		return fmt.Errorf("loading dump %s: %w", path, err)
 	}
 
-	printRequest(dumped)
+	printRequest(dumped, hideBody)
 
 	if bodyPath != "" {
 		if len(dumped.Body) == 0 {
@@ -56,7 +56,7 @@ func guessExtension(req dump.Request) string {
 	return ext
 }
 
-func printRequest(req dump.Request) {
+func printRequest(req dump.Request, hideBody bool) {
 	scheme := req.Scheme
 	if scheme == "" {
 		scheme = "http"
@@ -79,7 +79,7 @@ func printRequest(req dump.Request) {
 		}
 	}
 
-	if len(req.Body) > 0 {
+	if !hideBody && len(req.Body) > 0 {
 		log.Print("")
 		if utf8.Valid(req.Body) {
 			log.Print(bodyStyle.Render(string(req.Body)))

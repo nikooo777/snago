@@ -93,6 +93,7 @@ type serveCommand struct {
 	addr    string
 	dir     string
 	verbose bool
+	noBody  bool
 }
 
 func newServeCommand() *cobra.Command {
@@ -111,12 +112,13 @@ func newServeCommand() *cobra.Command {
 	cmd.Flags().StringVar(&handler.addr, "addr", handler.addr, "listen address")
 	cmd.Flags().StringVar(&handler.dir, "dir", handler.dir, "output directory for captured requests")
 	cmd.Flags().BoolVar(&handler.verbose, "verbose", handler.verbose, "print full request details for each capture")
+	cmd.Flags().BoolVar(&handler.noBody, "no-body", false, "hide request body from verbose output")
 
 	return cmd
 }
 
 func (c *serveCommand) run(cmd *cobra.Command, args []string) error {
-	return runServe(c.addr, c.dir, c.verbose)
+	return runServe(c.addr, c.dir, c.verbose, c.noBody)
 }
 
 type replayCommand struct {
@@ -147,7 +149,8 @@ func (c *replayCommand) run(cmd *cobra.Command, args []string) error {
 }
 
 type inspectCommand struct {
-	body string
+	body   string
+	noBody bool
 }
 
 func newInspectCommand() *cobra.Command {
@@ -159,14 +162,15 @@ func newInspectCommand() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE:  handler.run,
 	}
-	cmd.Flags().StringVar(&handler.body, "body", "", "save request body to file (omit filename for auto-detection)")
-	cmd.Flags().Lookup("body").NoOptDefVal = "auto"
+	cmd.Flags().StringVar(&handler.body, "save-body", "", "save request body to file (omit filename for auto-detection)")
+	cmd.Flags().Lookup("save-body").NoOptDefVal = "auto"
+	cmd.Flags().BoolVar(&handler.noBody, "no-body", false, "hide request body from output")
 
 	return cmd
 }
 
 func (c *inspectCommand) run(cmd *cobra.Command, args []string) error {
-	return runInspect(args[0], c.body)
+	return runInspect(args[0], c.body, c.noBody)
 }
 
 type versionCommand struct {

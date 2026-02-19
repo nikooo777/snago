@@ -58,7 +58,7 @@ snago replay --target http://localhost:9090 captures/<file>.gob
 Start an HTTP server that captures every incoming request to a `.gob` file. All requests receive a `200 OK` response with body `ok` — it acts as a universal sink.
 
 ```bash
-snago serve [--addr :7624] [--dir ./captures] [--verbose]
+snago serve [--addr :7624] [--dir ./captures] [--verbose] [--no-body]
 ```
 
 | Flag | Default | Description |
@@ -66,6 +66,7 @@ snago serve [--addr :7624] [--dir ./captures] [--verbose]
 | `--addr` | `:7624` | Listen address |
 | `--dir` | `./captures` | Output directory for captured `.gob` files |
 | `--verbose` | `false` | Print full request details (headers + body) for each capture |
+| `--no-body` | `false` | Hide request body from verbose output |
 
 Example output:
 
@@ -83,12 +84,13 @@ The server shuts down gracefully on `Ctrl+C`. If running behind a reverse proxy,
 Pretty-print a captured request — method, URL, timestamp, headers, and body. Binary bodies are shown as `[binary data, N bytes]` instead of raw bytes.
 
 ```bash
-snago inspect [--body [file]] <file.gob>
+snago inspect [--save-body [file]] [--no-body] <file.gob>
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--body` | *(off)* | Extract request body to a file. Omit filename for auto-detection (MIME-based extension) |
+| `--save-body` | *(off)* | Save request body to a file. Omit filename for auto-detection (MIME-based extension) |
+| `--no-body` | `false` | Hide request body from output |
 
 ```
 $ snago inspect captures/1771366415797329694_38aab851.gob
@@ -105,10 +107,10 @@ Extract the body with automatic filename and extension detection:
 
 ```bash
 # Auto-detect: generates 1771366415797329694_38aab851_body.json
-snago inspect --body captures/1771366415797329694_38aab851.gob
+snago inspect --save-body captures/1771366415797329694_38aab851.gob
 
 # Explicit path
-snago inspect --body=payload.json captures/1771366415797329694_38aab851.gob
+snago inspect --save-body=payload.json captures/1771366415797329694_38aab851.gob
 ```
 
 ### `snago replay`
